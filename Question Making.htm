@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>امتحان تشكيل السؤال - الأستاذ حامد القاسم</title>
+    <style>
+        :root {
+            --primary-blue: #2c3e50;
+            --accent-blue: #3498db;
+            --success-green: #27ae60;
+            --error-red: #e74c3c;
+            --bg-color: #f8f9fa;
+        }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background-color: var(--bg-color); padding: 15px; margin: 0; color: #333; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        
+        /* الهوية والواجهة */
+        .header-box { background: var(--primary-blue); color: white; padding: 20px; border-radius: 12px; text-align: center; margin-bottom: 25px; border-bottom: 5px solid var(--accent-blue); }
+        .teacher-name { display: block; margin-top: 10px; color: var(--accent-blue); font-weight: bold; font-size: 1.1em; }
+        
+        /* شاشة الدخول */
+        #login-screen { text-align: center; padding: 50px 0; }
+        .name-input { padding: 12px; width: 85%; max-width: 300px; border: 2px solid var(--accent-blue); border-radius: 8px; font-size: 16px; margin-bottom: 20px; outline: none; }
+        .btn-main { background: var(--accent-blue); color: white; border: none; padding: 12px 30px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 16px; transition: 0.3s; width: 100%; max-width: 200px; }
+        
+        /* منطقة الأسئلة */
+        #quiz-screen { display: none; }
+        .question-item { border-bottom: 2px solid #eee; padding: 20px 0; margin-bottom: 20px; }
+        .answer-prompt { font-size: 18px; margin-bottom: 15px; border-right: 5px solid var(--accent-blue); padding-right: 15px; line-height: 1.6; }
+        u { text-decoration: underline; color: var(--error-red); font-weight: bold; }
+
+        /* التفاعل (نظام النقر) */
+        .word-pool, .drop-zone { background: #f1f3f5; border: 2px solid #ddd; padding: 10px; border-radius: 10px; display: flex; flex-wrap: wrap; gap: 8px; min-height: 50px; margin-bottom: 10px; }
+        .drop-zone { background: #fff; border: 2px solid var(--accent-blue); direction: ltr; justify-content: flex-start; min-height: 60px; }
+        .word-box { background: var(--accent-blue); color: white; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; font-family: Arial; user-select: none; transition: 0.2s; font-size: 14px; }
+        .word-box:active { transform: scale(0.9); }
+
+        /* التغذية الراجعة والتقييم */
+        .check-btn { background: var(--primary-blue); color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; margin-top: 10px; width: 100%; }
+        .feedback { margin-top: 15px; padding: 15px; border-radius: 8px; display: none; text-align: right; line-height: 1.6; }
+        .correct { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .incorrect { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .model-ans { display: block; direction: ltr; text-align: left; margin: 10px 0; font-weight: bold; color: var(--primary-blue); border-left: 3px solid var(--primary-blue); padding-left: 8px; }
+
+        /* شاشة النهاية */
+        #final-screen { display: none; text-align: center; padding: 40px 10px; }
+        .score-circle { font-size: 55px; font-weight: bold; color: var(--primary-blue); margin: 20px 0; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-box">
+        <h1>تشكيل السؤال باللغة الإنجليزية</h1>
+        <span class="teacher-name">إعداد الأستاذ: حامد القاسم</span>
+    </div>
+
+    <!-- شاشة الدخول -->
+    <div id="login-screen">
+        <p>عزيزي الطالب، يرجى إدخال اسمك للبدء:</p>
+        <input type="text" id="studentName" class="name-input" placeholder="اسمك الكامل...">
+        <br>
+        <button class="btn-main" onclick="startQuiz()">ابدأ الامتحان</button>
+    </div>
+
+    <!-- شاشة الامتحان -->
+    <div id="quiz-screen">
+        <div id="questions-container"></div>
+        <button class="btn-main" style="max-width: none; margin-top: 30px;" onclick="showFinalResults()">إنهاء الامتحان وإظهار النتيجة</button>
+    </div>
+
+    <!-- شاشة النتائج -->
+    <div id="final-screen">
+        <h2 id="congrats-msg"></h2>
+        <div class="score-circle" id="percent-display">0%</div>
+        <p id="stats-display" style="font-size: 1.2em;"></p>
+        <button class="btn-main" onclick="location.reload()">إعادة الاختبار</button>
+    </div>
+</div>
+
+<script>
+    // 15 سؤالاً مستمدة من الدليل الشامل للأستاذ حامد القاسم [4، 5، 6، 13، 14، 18، 19]
+    const quizData = [
+        { id: 1, prompt: "<u>Leonardo da Vinci</u> painted the Mona Lisa.", words: ["Who", "painted", "the", "Mona", "Lisa", "?"], correct: "Who painted the Mona Lisa ?", reason: "قاعدة الفاعل: بما أن الخط تحت أول كلمة (الفاعل العاقل)، نستبدله بـ Who ولا نغير ترتيب الجملة [1]." },
+        { id: 2, prompt: "Maya passed the test <u>in 2019</u>.", words: ["When", "did", "Maya", "pass", "the", "test", "?"], correct: "When did Maya pass the test ?", reason: "الزمان: استخدمنا When. الفعل ماضٍ (passed) لذا استعرنا did وأعدنا الفعل للمصدر (pass) [4، 8]." },
+        { id: 3, prompt: "We are working <u>on a farm</u>.", words: ["Where", "are", "you", "working", "?"], correct: "Where are you working ?", reason: "المكان: Where. تحويل We إلى you و am/are لتناسب المخاطب [3، 4]." },
+        { id: 4, prompt: "I like <u>classical</u> music.", words: ["What", "kind", "of", "music", "do", "you", "like", "?"], correct: "What kind of music do you like ?", reason: "النوع: نستخدم What kind of متبوعة بالاسم المسؤول عنه [2]." },
+        { id: 5, prompt: "This car is <u>mine</u>.", words: ["Whose", "car", "is", "this", "?"], correct: "Whose car is this ?", reason: "الملكية: Whose متبوعة بالاسم المملوك (car) فوراً [2]." },
+        { id: 6, prompt: "I spent <u>three days</u> in the village.", words: ["How", "many", "days", "did", "you", "spend", "in", "the", "village", "?"], correct: "How many days did you spend in the village ?", reason: "العدد: How many + اسم معدود. استخدمنا did للماضي وتجريد الفعل [6، 8]." },
+        { id: 7, prompt: "It costs <u>one thousand dollars</u>.", words: ["How", "much", "money", "does", "it", "cost", "?"], correct: "How much money does it cost ?", reason: "الثمن: How much money. استخدام does وتجريد الفعل المنتهي بـ s [6، 7]." },
+        { id: 8, prompt: "I left my job <u>because it was very hard</u>.", words: ["Why", "did", "you", "leave", "your", "job", "?"], correct: "السبب: Why لوجود because. تحويل الضمائر واستخدام did للماضي [4، 15]." },
+        { id: 9, prompt: "I usually get up <u>at 7o’clock</u> every day.", words: ["What", "time", "do", "you", "usually", "get", "up", "every", "day", "?"], correct: "What time do you usually get up every day ?", reason: "الوقت المحدد: What time مع القاعدة الذهبية وتحويل I إلى you [3]." },
+        { id: 10, prompt: "<u>Yes</u>, the weather is cold today.", words: ["Is", "the", "weather", "cold", "today", "?"], correct: "Is the weather cold today ?", reason: "سؤال Yes/No: نبدأ بالفعل المساعد مباشرة ولا نستخدم أداة استفهام [4]." },
+        { id: 11, prompt: "My father is <u>an engineer</u>.", words: ["What", "does", "your", "father", "do", "?"], correct: "What does your father do ?", reason: "المهنة: الصيغة النموذجية هي What do/does + subject + do? [5]." },
+        { id: 12, prompt: "I am <u>Syrian</u>.", words: ["What", "is", "your", "nationality", "?"], correct: "What is your nationality ?", reason: "الجنسية: استخدام What is your nationality? [6]." },
+        { id: 13, prompt: "I was driving <u>40 miles in an hour</u>.", words: ["How", "fast", "were", "you", "driving", "in", "an", "hour", "?"], correct: "How fast were you driving in an hour ?", reason: "السرعة: How fast. تحويل I was إلى were you للمخاطب [5، 3]." },
+        { id: 14, prompt: "<u>Hurricanes</u> destroy the cities.", words: ["What", "destroys", "the", "cities", "?"], correct: "What destroys the cities ?", reason: "الفاعل غير العاقل: نستبدل بـ What ونستخدم فعل بصيغة المفرد (destroys) [9، 10]." },
+        { id: 15, prompt: "They built <u>a new school</u> last year.", words: ["What", "did", "they", "build", "last", "year", "?"], correct: "What did they build last year ?", reason: "المفعول غير العاقل: What. استخدام did وتجريد الفعل build [7]." }
+    ];
+
+    let correctCount = 0;
+    let questionsAnswered = 0;
+
+    function startQuiz() {
+        const name = document.getElementById('studentName').value;
+        if (!name.trim()) return alert("يرجى إدخال اسمك أولاً!");
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'block';
+        renderQuiz();
+    }
+
+    function renderQuiz() {
+        const container = document.getElementById('questions-container');
+        quizData.forEach(q => {
+            const shuffled = [...q.words].sort(() => Math.random() - 0.5);
+            const html = `
+                <div class="question-item">
+                    <div class="answer-prompt">الجواب: ${q.prompt}</div>
+                    <div class="word-pool" id="pool-${q.id}">
+                        ${shuffled.map(w => `<div class="word-box" onclick="moveToZone(this, 'zone-${q.id}')">${w}</div>`).join('')}
+                    </div>
+                    <div class="drop-zone" id="zone-${q.id}" onclick="moveBackToPool(event, 'pool-${q.id}')"></div>
+                    <button class="check-btn" id="btn-${q.id}" onclick="validate(${q.id})">تحقق من الإجابة</button>
+                    <div class="feedback" id="feedback-${q.id}"></div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', html);
+        });
+    }
+
+    function moveToZone(el, zoneId) {
+        document.getElementById(zoneId).appendChild(el);
+        el.onclick = function() { moveBackToPool(this, zoneId.replace('zone', 'pool')); };
+    }
+
+    function moveBackToPool(el, poolId) {
+        document.getElementById(poolId).appendChild(el);
+        el.onclick = function() { moveToZone(this, poolId.replace('pool', 'zone')); };
+    }
+
+    function validate(id) {
+        const zone = document.getElementById(`zone-${id}`);
+        const feedback = document.getElementById(`feedback-${id}`);
+        const btn = document.getElementById(`btn-${id}`);
+        const q = quizData.find(item => item.id === id);
+        const userSentence = Array.from(zone.children).map(el => el.innerText.trim()).join(' ');
+        
+        feedback.style.display = 'block';
+        if (userSentence === q.correct) {
+            feedback.className = 'feedback correct';
+            feedback.innerHTML = `<strong>صحيح!</strong> <br> ${q.reason}`;
+            correctCount++;
+        } else {
+            feedback.className = 'feedback incorrect';
+            feedback.innerHTML = `<strong>خطأ!</strong> 
+                <span class="model-ans">الصواب: ${q.correct}</span>
+                <strong>التعليل:</strong> خطأ في اختيار الأداة أو الترتيب يعني "درجة الصفر". ${q.reason}`;
+        }
+        btn.disabled = true;
+        questionsAnswered++;
+    }
+
+    function showFinalResults() {
+        const name = document.getElementById('studentName').value;
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('final-screen').style.display = 'block';
+        const percent = Math.round((correctCount / 15) * 100);
+        document.getElementById('congrats-msg').innerText = `انتهى الاختبار يا ${name}`;
+        document.getElementById('percent-display').innerText = `${percent}%`;
+        document.getElementById('stats-display').innerText = `لقد أجبت على ${correctCount} من أصل 15 سؤالاً بشكل صحيح.`;
+    }
+</script>
+</body>
+</html>
